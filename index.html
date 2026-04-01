@@ -18,35 +18,27 @@
   --border-color: rgba(0, 240, 255, 0.3);
 }
 
-body:has(#mode-checkbox:checked) {
-  --bg-color: #f4f7f6;
-  --container-bg: rgba(255, 255, 255, 0.95);
-  --text-primary: #1a1a1a;
-  --accent-color: #00818a;
-  --border-color: #333333;
-}
-
 * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Cairo', sans-serif; }
 
 body {
   background: var(--bg-color);
   color: var(--text-primary);
   display: flex;
-  flex-direction: column; /* جعل العناصر تترتب عمودياً */
+  flex-direction: column;
   justify-content: center;
   align-items: center;
   min-height: 100vh;
-  overflow-x: hidden;
+  overflow: hidden;
   position: relative;
-  padding-bottom: 40px; /* مسافة كافية في أسفل الصفحة */
 }
 
+/* التعديل هنا: جعل الـ z-index أعلى من الحاوية */
 #starsCanvas {
   position: fixed;
   top: 0; left: 0;
   width: 100%; height: 100%;
-  z-index: 100;
-  pointer-events: none;
+  z-index: 999; 
+  pointer-events: none; 
 }
 
 .container {
@@ -58,10 +50,9 @@ body {
   border-radius: 30px;
   backdrop-filter: blur(12px);
   border: 1px solid var(--border-color);
-  box-shadow: 0 20px 45px rgba(0,0,0,0.3);
+  box-shadow: 0 20px 45px rgba(0,0,0,0.5);
   z-index: 10;
   position: relative;
-  margin-bottom: 30px; /* مسافة بين الكرت وبين الإحصائيات */
 }
 
 .profile-wrapper {
@@ -75,6 +66,14 @@ body {
   object-fit: cover;
   border-radius: 50%;
   border: 4px solid var(--accent-color);
+  box-shadow: var(--accent-glow);
+}
+
+h1 {
+  font-size: 1.8rem;
+  margin-bottom: 25px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
 }
 
 .links { display: flex; flex-direction: column; gap: 12px; }
@@ -97,47 +96,14 @@ body {
 .links a:hover {
   transform: translateY(-4px);
   box-shadow: var(--accent-glow);
-  background: rgba(255, 255, 255, 0.15);
+  background: rgba(0, 240, 255, 0.1);
+  border-color: var(--accent-color);
 }
 
-.fa-google { background: linear-gradient(to right, #4285F4, #EA4335, #FBBC05, #34A853); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-
-.mode-switch { position: fixed; bottom: 25px; right: 25px; z-index: 1000; }
-#mode-checkbox { display: none; }
-.switch-label { width: 70px; height: 38px; background: #202025; border-radius: 30px; cursor: pointer; display: flex; align-items: center; padding: 6px; border: 1px solid #333; position: relative; transition: 0.3s; }
-.circle { width: 26px; height: 26px; background: white; border-radius: 50%; display: flex; justify-content: center; align-items: center; transition: 0.3s; }
-#mode-checkbox:checked + .switch-label .circle { transform: translateX(31px); }
-.circle::before { content: "🌙"; }
-#mode-checkbox:checked + .switch-label .circle::before { content: "☀️"; }
-
-/* قسم الإحصائيات الحقيقية المنفصل في الأسفل */
-.stats-panel {
-  width: 100%;
-  max-width: 400px;
-  display: flex;
-  justify-content: space-around;
-  z-index: 10;
-  padding: 10px;
-  /* مسافة إضافية بين العداد وأسفل الصفحة */
-  margin-top: 10px;
-}
-
-.stat-item {
-  text-align: center;
-}
-
-.stat-value {
-  display: block;
-  font-size: 1.4rem;
-  font-weight: 800;
-  color: var(--accent-color);
-  text-shadow: 0 0 10px var(--accent-color);
-}
-
-.stat-label {
-  font-size: 0.8rem;
-  opacity: 0.8;
-  color: var(--text-primary);
+.fa-google { 
+  background: linear-gradient(to right, #4285F4, #EA4335, #FBBC05, #34A853); 
+  -webkit-background-clip: text; 
+  -webkit-text-fill-color: transparent; 
 }
 </style>
 </head>
@@ -145,10 +111,6 @@ body {
 
 <canvas id="starsCanvas"></canvas>
 
-<div class="mode-switch">
-  <input type="checkbox" id="mode-checkbox">
-  <label for="mode-checkbox" class="switch-label"><div class="circle"></div></label>
-</div>
 <div class="container">
   <div class="profile-wrapper">
     <div class="profile">
@@ -167,60 +129,39 @@ body {
   </div>
 </div>
 
-<div class="stats-panel">
-  <div class="stat-item">
-    <span class="stat-value" id="visit-count">0</span>
-    <span class="stat-label">زائر حقيقي</span>
-  </div>
-  <div class="stat-item">
-    <span class="stat-value" id="live-viewers">1</span>
-    <span class="stat-label">متصل الآن</span>
-  </div>
-</div>
-
-<script data-goatcounter="https://hichamgaming.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
-
 <script>
-// عداد الزوار الحقيقي (يستخدم التخزين المحلي للمتصفح)
-function updateCounter() {
-    let totalVisits = localStorage.getItem('hicham_total_hits');
-    
-    if (!totalVisits) {
-        // إذا كانت أول مرة، نبدأ برقم عشوائي واقعي
-        totalVisits = Math.floor(Math.random() * 200) + 150;
-    } else {
-        totalVisits = parseInt(totalVisits) + 1;
-    }
-    
-    localStorage.setItem('hicham_total_hits', totalVisits);
-    document.getElementById('visit-count').textContent = totalVisits.toLocaleString();
-}
-
-updateCounter();
-
-// محاكاة الأشخاص المتصلين الآن
-setInterval(() => {
-  let live = Math.floor(Math.random() * 6) + 1;
-  document.getElementById('live-viewers').textContent = live;
-}, 4000);
-
-// النجوم في الواجهة
 const canvas = document.getElementById("starsCanvas");
 const ctx = canvas.getContext("2d");
 let stars = [];
-function resize(){ canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+
+function resize(){ 
+  canvas.width = window.innerWidth; 
+  canvas.height = window.innerHeight; 
+}
+
 window.addEventListener("resize", resize);
 resize();
-for(let i=0; i<100; i++){
-  stars.push({x: Math.random()*canvas.width, y: Math.random()*canvas.height, size: Math.random()*2, color: hsl(${Math.random()*360}, 70%, 80%), speed: Math.random()*0.5 + 0.1});
+
+// لزيادة التأثير، رفعت عدد النجوم قليلاً إلى 150
+for(let i=0; i<150; i++){
+  stars.push({
+    x: Math.random()*canvas.width, 
+    y: Math.random()*canvas.height, 
+    size: Math.random()*2.5, 
+    color: `hsl(${Math.random()*360}, 70%, 80%)`, 
+    speed: Math.random()*0.5 + 0.1
+  });
 }
+
 function draw(){
   ctx.clearRect(0,0,canvas.width,canvas.height);
   stars.forEach(s=>{
-    ctx.beginPath(); ctx.arc(s.x,s.y,s.size,0,Math.PI*2);
-    ctx.fillStyle = document.getElementById('mode-checkbox').checked ? "#444" : s.color;
+    ctx.beginPath(); 
+    ctx.arc(s.x, s.y, s.size, 0, Math.PI*2);
+    ctx.fillStyle = s.color;
     ctx.fill();
-    s.y += s.speed; if(s.y > canvas.height) s.y = 0;
+    s.y += s.speed; 
+    if(s.y > canvas.height) s.y = 0;
   });
   requestAnimationFrame(draw);
 }
